@@ -1,6 +1,14 @@
-/* EL JONY 😎 - 3-STEP BOOKING SYSTEM LOGIC */
+/* EL JONY 😎 - 3-STEP BOOKING SYSTEM LOGIC (GOOGLE FORMS) */
 
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz0Tn6CPsQg_96TV7pO6s44TtdqWJAujHqlTPfYENlBW5ES-cJpQ19018ZMNBkpyMehAw/exec";
+const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfjyUhJcqcmb7ansTgRrEUBLnUytphd4yEoUsyf4_sqLt2NWg/formResponse";
+
+const FORM_ENTRIES = {
+    servicio: "entry.146101875",
+    dia: "entry.243008209",
+    horario: "entry.1923938665",
+    email: "entry.261352644",
+    nombre: "entry.449601781"
+};
 
 let selectedBooking = {
     service: '',
@@ -140,17 +148,12 @@ async function confirmBooking(event) {
         return;
     }
 
-    const [year, month, day] = selectedBooking.date.split('-');
-    const formattedDate = `${day}/${month}/${year}`;
-
-    const bookingData = {
-        nombre: clientName,
-        email: clientEmail,
-        servicio: selectedBooking.service,
-        precio: selectedBooking.price,
-        fecha: formattedDate,
-        hora: selectedBooking.hour
-    };
+    const params = new URLSearchParams();
+    params.append(FORM_ENTRIES.servicio, selectedBooking.service);
+    params.append(FORM_ENTRIES.dia, selectedBooking.date);
+    params.append(FORM_ENTRIES.horario, `${selectedBooking.hour} hs`);
+    params.append(FORM_ENTRIES.email, clientEmail);
+    params.append(FORM_ENTRIES.nombre, clientName);
 
     if (submitBtn) {
         submitBtn.disabled = true;
@@ -158,21 +161,23 @@ async function confirmBooking(event) {
     }
 
     try {
-        await fetch(GOOGLE_SCRIPT_URL, {
+        await fetch(GOOGLE_FORM_URL, {
             method: "POST",
             mode: "no-cors",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/x-www-form-urlencoded"
             },
-            body: JSON.stringify(bookingData)
+            body: params.toString()
         });
 
+        const [year, month, day] = selectedBooking.date.split('-');
+        const formattedDate = `${day}/${month}/${year}`;
+
         alert(
-            `¡Turno confirmado con El Jony 😎!\n\n` +
+            `¡Turno registrado con El Jony 😎!\n\n` +
             `Cliente: ${clientName}\n` +
             `Servicio: ${selectedBooking.service} (${selectedBooking.price})\n` +
-            `Fecha y hora: ${formattedDate} a las ${selectedBooking.hour} hs\n\n` +
-            `Te enviamos un mail de confirmación a ${clientEmail}.`
+            `Fecha y hora: ${formattedDate} a las ${selectedBooking.hour} hs`
         );
 
         // Resetear estado y formulario
@@ -184,7 +189,7 @@ async function confirmBooking(event) {
         validateStep2();
         goToStep(1);
     } catch (error) {
-        console.error("Error al enviar la reserva:", error);
+        console.error("Error al enviar a Google Forms:", error);
         alert("Hubo un problema al registrar tu turno. Por favor, intentá nuevamente.");
     } finally {
         if (submitBtn) {
